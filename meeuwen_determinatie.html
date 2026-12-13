@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meeuwen-determinatie</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#1d2b2a;--mute:#5d6e6c;--line:#d8e0de;--acc:#0f6b66;--acc2:#e6f2f1;--warn:#a65b00;--bar:#0f6b66}
+@media (prefers-color-scheme:dark){:root{--bg:#121a19;--card:#1b2625;--ink:#e6efee;--mute:#9db0ad;--line:#2f3f3d;--acc:#5fc3bc;--acc2:#20413f;--warn:#e9a24a;--bar:#5fc3bc}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:12px 16px;background:var(--acc);color:#fff;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}
+nav button{background:transparent;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:18px;padding:5px 12px;margin-left:4px;cursor:pointer;font-size:14px}
+nav button.on{background:#fff;color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:860px){main.two{grid-template-columns:1.1fr 1fr;align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{margin:0 0 4px;font-size:18px}
+.card h3{margin:14px 0 4px;font-size:16px}
+.card ul{margin:4px 0 8px 18px;padding:0}
+.help{color:var(--mute);font-size:14px;margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opts.grid{grid-template-columns:repeat(4,1fr)}
+button.opt{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}
+button.opt:hover,button.opt:focus-visible{border-color:var(--acc);background:var(--acc2);outline:none}
+button.opt.sel{border-color:var(--acc);background:var(--acc2)}
+button.opt b{display:block}
+button.opt span{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+button.opt.skip{border-style:dashed;color:var(--mute)}
+.opts.grid button.opt{text-align:center;padding:10px 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:3px 10px;font-size:13px;cursor:pointer}
+.chip small{color:var(--mute)}
+.ctl{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ctl button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px}
+.ctl button:hover{border-color:var(--acc)}
+.row{border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;padding:8px 0}
+.row summary::-webkit-details-marker{display:none}
+.row .nm{font-weight:600}
+.row .nm small{display:block;font-weight:400;font-style:italic;color:var(--mute);font-size:12px}
+.bar{height:12px;background:var(--acc2);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bar)}
+.pc{text-align:right;font-variant-numeric:tabular-nums}
+.row.low .nm,.row.low .pc{color:var(--mute);font-weight:400}
+.body{padding:0 0 10px;font-size:14px}
+.body ul{margin:4px 0 8px 18px;padding:0}
+.why{color:var(--warn)}
+.verdict{padding:8px 10px;border-radius:8px;background:var(--acc2);margin-bottom:8px;font-size:14px}
+.note{color:var(--mute);font-size:13px}
+label.tg{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+@media (max-width:520px){.row summary{grid-template-columns:110px 1fr 42px}.opts.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Meeuwen-determinatie</h1>
+  <nav>
+    <button data-tab="id" class="on">Determineren</button>
+    <button data-tab="sp">Soortinfo</button>
+    <button data-tab="age">Leeftijd &amp; rui</button>
+    <button data-tab="about">Over</button>
+  </nav>
+</header>
+<main id="app" class="two"><div class="card" id="nojs"><h2>De app start niet</h2><p>Dit bestand wordt geopend in een voorbeeldweergave die geen JavaScript uitvoert, of er is een fout opgetreden. Open het bestand in een echte browser (Safari, Chrome of Edge). Zie de tips hieronder.</p><p class="note" id="errmsg"></p><ul><li><b>iPhone/iPad:</b> open het bestand in de app <i>Documenten (Readdle)</i> of in Chrome/Edge via <i>Delen &rarr; Kopieer naar</i>, niet via de snelle voorvertoning.</li><li><b>Android:</b> open via <i>Bestanden</i> &rarr; <i>Openen met</i> &rarr; Chrome.</li><li>Open niet vanuit een e-mailbijlage of de OneDrive-voorbeeldweergave.</li></ul></div></main>
+<noscript><p style="padding:12px">JavaScript staat uit. Zet JavaScript aan of open dit bestand in een andere browser.</p></noscript>
+
+<script>
+window.onerror=function(m,s,l){var e=document.getElementById("errmsg");if(e)e.textContent="Foutmelding: "+m+" (regel "+l+")";};
+/* =====================================================================
+   DATA  -  hier kun je soorten en scores aanpassen
+   Volgorde van scores in elke tabel: [DW, KO, ZW, ST, KM, PO, ZI, GP, GM]
+   Score = hoe goed past dit antwoord bij de soort (1 = typisch, 0 = past niet)
+   ===================================================================== */
+const IDS=["DW","KO","ZW","ST","KM","PO","ZI","GP","GM"];
+const LARGE=["KM","PO","ZI","GP","GM"];
+const SMALL=["DW","KO","ZW"];
+const FLOOR=0.03;
+function T(a){const o={};IDS.forEach((id,i)=>o[id]=a[i]);return o;}
+
+/* adultL = leeftijdsklasse (1-7) vanaf waar de soort er adult uitziet; prior = relatieve frequentie in Nederland (grove inschatting) */
+const SPECIES={
+ DW:{name:"Dwergmeeuw",latin:"Hydrocoloeus minutus",len:"±26 cm",prior:1.5,adultL:4,info:[
+  "Kleinste meeuw, vliegt bijna sterachtig.",
+  "Adult zomer: zuiver zwarte kop zonder wit rond het oog; rozeachtig zweem op de onderdelen.",
+  "Adult: ondervleugel donker grijszwart met smalle witte rand; geen zwart in de handpennen van de bovenvleugel.",
+  "Winter: witte kop met donkere oorvlek; kruin houdt donkere tekening.",
+  "Juveniel/1e winter: donkere diagonaal over de armvleugel (W/M-patroon) en brede, diffuse donkere buitenzijde van de handvleugel.",
+  "2e winter/3e kj: nog enige zwarte tekening in de handpentoppen; onderzijde vleugel lichter dan bij adulten."]},
+ KO:{name:"Kokmeeuw",latin:"Chroicocephalus ridibundus",len:"±37 cm",prior:10,adultL:3,info:[
+  "Algemeenste meeuw; rode poten; snavel rood tot oranjerood.",
+  "Adult zomer: chocoladebruine kap, hoofdzakelijk witte handpennen (voorrand).",
+  "Adult winter: witte kop met donkere oorvlek (‘koptelefoon’), snavel met donkere punt.",
+  "Juveniel: bruine mantel- en schouderveren die snel grijs worden.",
+  "1e winter: complete donkere achterrand van vleugel en staart; kop/onderdelen als adult winter.",
+  "2e kj/1e zomer: variabele zomerkop, vleugel nog onvolwassen (gesleten en gebleekt)."]},
+ ZW:{name:"Zwartkopmeeuw",latin:"Ichthyaetus melanocephalus",len:"±38 cm",prior:3,adultL:5,info:[
+  "Opvallend wit/lichtgrijs; adult zonder zwart in de handpennen.",
+  "Adult zomer: zwarte kop, rode snavel. Adult winter: donker masker, rode snavel met donkere punt.",
+  "1e winter: wit loopt ver door in de buitenste handpennen, donkere armpennen opvallend, ongetekend witte onderkant (vgl. Stormmeeuw 1e winter).",
+  "2e winter: nieuwe buitenste handpennen met variabel zwart en grote witte toppen.",
+  "3e kj/2e zomer: als adult maar nog zwarte tekening in de buitenste handpennen; handpennen sterk gesleten voor begin mei.",
+  "Let op: op een van de foto's ontbrak de soortnaam; soort afgeleid uit kenmerken."]},
+ ST:{name:"Stormmeeuw",latin:"Larus canus",len:"±43 cm",prior:6,adultL:4,info:[
+  "Adult: middengrijs (Kodak 5–6,5), kleine uniform groengele snavel zonder rode vlek, groengele poten, donkere iris, grote witte tertiaaltoppen.",
+  "Adult winter: donkere tekening geconcentreerd in de nek; kop vaak vrijwel ongetekend.",
+  "Juveniel: diffuus bruin, geschubde bovenzijde, brede lichte tertiaalranden.",
+  "1e winter: donkere staartband, staartbasis vaak ongetekend wit; 2e winter: grotendeels als adult maar vaak meer donkere tekening, kleine mirror.",
+  "Russische Stormmeeuw (heinei): lichter grijs, langere vleugels, lange zwarte ‘bajonetten’ op p6–7; alleen bij typische vogels zeker."]},
+ KM:{name:"Kleine Mantelmeeuw",latin:"Larus fuscus",len:"±54 cm",prior:5,adultL:6,info:[
+  "Slank, lange vleugelprojectie; gele poten (adult).",
+  "Adult: bovendelen donkergrijs tot zwart: graellsii Kodak ±8–10, intermedius ±11–13, Baltische fuscus ±13–17. Meestal slechts kleine mirror op p10.",
+  "Juveniel: donkere, contrastrijke bovendelen; brede zwarte staartband; ondervleugel typisch zeer donker.",
+  "1e winter: strakke scheiding tussen geruide bovendelen en juveniele dekveren/tertials. Behoudt vaak een juveniel kleed in de eerste helft van de winter, daarna een brede rui (dekveren, tertials, staart, soms armpennen).",
+  "2e jaar: gebleekte, gesleten juveniele dekveren; fuscus ruit sneller (nieuwe handpennen), graellsii later.",
+  "3e/4e kj: donkere bovendelen contrasteren met gebleekte bruine vleugel; fuscus uniform donkergrijs.",
+  "Ruit laat: intermedius, fuscus (en Baltische) hebben een uitgebreide rui op het overwinteringsgebied en starten de volledige rui pas midden zomer.",
+  "3e kj/2e zomer (mei): kan terugkeren met witte staart en adulte armpennen (3e gen), soms ook al binnenste handpennen vernieuwd."]},
+ PO:{name:"Pontische Meeuw",latin:"Larus cachinnans",len:"±62 cm",prior:1,adultL:7,info:[
+  "Slank: lange vleugel, poten en hals, afgevlakt voorhoofd, relatief slanke snavel; kop vaak smetteloos wit.",
+  "Adult: lichtgrijs (Kodak 4,5–6,5), iris meestal donker, poten rozegrijs tot geelgrijs, volledige zwarte band op p5, grote witte top op p10 (mirror versmolten), lange grijze/witte tongen.",
+  "Juveniel: tertials zonder karteling (patroon doet aan Stormmeeuw denken); centrale onderdelen ongetekend.",
+  "1e winter: duidelijk afgezette staartband en lichte ondervleugel.",
+  "2e winter/2e kj: opvallend witte kop, uniform grijze schouderveren, lange vleugelprojectie.",
+  "Ruit vroeg: in het 1e winterkleed worden dekveren, tertials en staart al vervangen; bovendelen al grotendeels adult-grijs."]},
+ ZI:{name:"Zilvermeeuw",latin:"Larus argentatus",len:"±60 cm",prior:8,adultL:7,info:[
+  "Adult: lichtgrijs; westelijke argenteus Kodak ±3–5 (kleiner, lichter), noordelijke argentatus ±4,5–6. Iris licht met geeloranje oogrand, poten roze/vleeskleurig, vleugelprojectie kort (ongeveer de helft van de handpenprojectie; vgl. Geelpoot en Pontische).",
+  "Adult winter: vanaf het najaar variabele donkere tekening op kop en hals, in het voorjaar weer verdwenen.",
+  "Geelpotige argentatus (Baltische populaties, feb): iets donkerder grijs, vaak rode oogring en mondhoek; kan verward worden met Geelpoot. Belangrijkste verschil: zwart in de handvleugeltop met lange witte tongen, vaak geen zwart op p5.",
+  "Handvleugel argenteus (nov): minder zwart dan argentatus; p10 mirror vaak door zwart bandje van de witte top gescheiden; p5 met nauwelijks donkere tekening tot een compleet zwart bandje; meer zwart op p7–8 dan argentatus, maar nooit zoveel als Geelpoot. Handpenrui is in november al voltooid (argentatus heeft tot december nog groeiende buitenste handpennen).",
+  "Noordelijke argentatus (jan): minder zwart in de top, soms ‘thayeri’-patroon: p9 met grijze tong die door de mirror breekt, p10 met volledig witte top (incl. mirror), lange tongen p7–8, geen zwarte top p5. Sommige exx. hebben een volledig zwart bandje op p5 en lijken dan op Pontische.",
+  "Juveniel (sep): variabel kleed met diep gekarteld patroon op tertials en grote dekveren en een vergelijkbaar patroon op de overige dekveren en onderdelen. Lichtbruine centra in schouder- en dekveren: weinig contrast, uniform kleed (contra Geelpoot, Pontische en Kleine/Grote Mantelmeeuw). Onderdelen gelijkmatig diffuus bruin getekend.",
+  "1e winter (nov): rui beperkt tot kop, hals, flank en vooral mantel- en schouderveren (nieuwe veren met smal ankerpatroon op grijsbruine ondergrond); kop en borst lichter. Sterke karteling van tertials en sterk gebandeerde grote dekveren maken ID niet moeilijk. Hand-/armpennen en staart blijven juveniel tot de zomer van het 2e kj.",
+  "1e zomer (2e kj, apr–jun): kop en onderdelen licht, vleugel en staart sterk gesleten en gebleekt; nieuwe bovendelen weer sterk getekend.",
+  "2e winter (okt): soms extra ruigolf met verse, grijze 3e-generatie dekveren; buitenste handpennen donker, afgerond met minimale witte rand, soms 1 kleine mirror op p10; snavel licht met donkere punt.",
+  "2e zomer (3e kj, apr): volledige rui in de zomer; binnenste handpennen nieuw (3e gen), mantel uniform adult, hals en onderdelen wit, snavel nog met donkere band.",
+  "3e winter (4e kj): adult patroon op binnenste handpennen en armpennen (grijs centrum, witte top); staartband vaak nog gedeeltelijk, mirrors meestal goed ontwikkeld, kop en hals sterker getekend dan bij adulten.",
+  "3e zomer (4e kj) / subadult (5e kj): bijna adult; kleine onvolwassen kenmerken zoals snavelband en donkere tekening op duimvleugel en buitenste handdekveren."]},
+ GP:{name:"Geelpootmeeuw",latin:"Larus michahellis",len:"±57 cm",prior:3,adultL:7,info:[
+  "Hoekige kop, forse snavel met diep gekleurde rode gonysvlek, langgerekt achterlijf, relatief lange poten; gele poten.",
+  "Adult: middengrijs (Kodak 5–7); meer zwart in de handpennen dan Zilvermeeuw (volledige zwarte band p5, geen witte top op de grijze tongen); mirror p10 gescheiden van witte top.",
+  "Juveniel: post-juveniele rui zeer vroeg (vanaf augustus, uitgebreid tot december): in de winter al nieuwe mantel-/schouderveren, dekveren en soms tertials; lichte kop met donker masker; scherpe donkere tekening.",
+  "1e winter: lichte kop met masker, vaak opvallend lichte zalmkleur door ontbreken van zwart; solide smalle zwarte staartband, staartbasis ongetekend wit; donkere ondervleugel.",
+  "1e zomer (juli): sterk versleten bleke dekveren; handpennenrui al gevorderd.",
+  "3e kj/2e zomer: 2e generatie p10 meestal nog zonder mirror; uniform grijze bovendelen contrasteren met bruine vleugel."]},
+ GM:{name:"Grote Mantelmeeuw",latin:"Larus marinus",len:"±70 cm",prior:3,adultL:7,info:[
+  "Grootste soort: zwart tot zwartgrijs (Kodak 13–15), roze poten, zeer forse bouw, dikke snavel met diep doorzakkende gonyshoek, korte vleugelprojectie.",
+  "Adult: p10 mirror ‘versmolten’ met witte top; zwarte band op p5 onderbroken.",
+  "Juveniel: relatief licht met grove ‘schaakbord’-tekening; ‘vol’ voorhoofd; centrale onderdelen vaak ongetekend; staartpatroon verbrokkeld. Blijft de hele winter juveniel (geen schouderrui).",
+  "1e winter: opvallend lichte grondkleur; tertials met grote witte toppen, weinig karteling.",
+  "2e winter: schouderveren gebandeerd; 3e kj lijkt oppervlakkig op 1e winter maar slagpennen zijn 2e generatie (ronde, witte toppen).",
+  "Adult winter: kop vrijwel wit, hooguit wat vlekking in de nek.",
+  "Kleedontwikkeling traag: vaak nog overblijfselen van onvolwassenheid in het 4e jaar."]}
+};
+
+const MONTHS=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+const ALLM=[1,2,3,4,5,6,7,8,9,10,11,12];
+
+const SIZE={id:"size",short:"Grootte",title:"Hoe groot is de vogel?",help:"Vergelijk met bekende soorten in dezelfde omgeving.",options:[
+ {id:"xs",label:"Zeer klein",hint:"Duidelijk kleiner dan een Kokmeeuw (±26 cm), bijna sterachtig",s:T([1,.3,.05,0,0,0,0,0,0])},
+ {id:"s",label:"Klein",hint:"Kokmeeuw-formaat (±35–40 cm)",s:T([.5,1,.8,.25,0,0,0,0,0])},
+ {id:"m",label:"Middelgroot",hint:"Stormmeeuw-formaat (±40–46 cm): groter dan Kokmeeuw, duidelijk kleiner dan Zilvermeeuw",s:T([.05,.3,1,1,.2,0,0,0,0])},
+ {id:"l",label:"Groot",hint:"Zilvermeeuw-formaat (±52–62 cm)",s:T([0,0,0,.05,1,1,1,1,.3])},
+ {id:"xl",label:"Zeer groot",hint:"Duidelijk groter en forser dan een Zilvermeeuw (±65–75 cm)",s:T([0,0,0,0,0,.4,.2,.15,1])}
+]};
+
+const MONTH={id:"month",short:"Maand",title:"In welke maand zie je de vogel?",help:"De maand bepaalt welk kleed mogelijk is (zomer-/winterkleed, juveniel).",options:MONTHS.map((m,i)=>({id:"m"+(i+1),label:m}))};
+
+const AGE={id:"age",short:"Leeftijd",title:"Welke leeftijdsklasse past het best?",help:"Volgens het Handboek: kj = kalenderjaar (1e kj = geboortejaar). Je ziet alleen de klassen die bij deze maand passen. Twijfel je? Kies ‘Weet ik niet’.",options:[
+ {id:"L1",label:"Juveniel / 1e winter",hint:"1e kj: juveniel (±jul–okt), 1e winter (±nov–mrt)",m:[6,7,8,9,10,11,12,1,2,3,4]},
+ {id:"L2",label:"1e zomer (2e kj)",hint:"Kop/onderdelen licht, juveniele vleugel en staart sterk gesleten en gebleekt",m:[4,5,6,7,8,9]},
+ {id:"L3",label:"2e winter",hint:"2e-generatie dekveren, soms extra ruigolf met verse grijze veren",m:[9,10,11,12,1,2,3]},
+ {id:"L4",label:"2e zomer (3e kj)",hint:"Volledige rui in de zomer, binnenste handpennen nieuw, mantel uniform grijs",m:[4,5,6,7,8,9]},
+ {id:"L5",label:"3e winter (4e kj)",hint:"Binnenste handpennen/armpennen adult, kop en hals sterker getekend",m:[9,10,11,12,1,2,3,4]},
+ {id:"L6",label:"3e zomer / subadult (4e–5e kj)",hint:"Bijna adult met resten zoals snavelband of donkere tekening op duimvleugel",m:ALLM},
+ {id:"L7",label:"Adult",hint:"Volledig volwassen kleed",m:ALLM}
+]};
+
+const LOOK={id:"look",short:"Onvolwassenheid",title:"Hoe onvolwassen oogt de vogel?",help:"Dit is wat je ziet, los van je leeftijdsschatting.",options:[
+ {id:"J",label:"Jeugdig",hint:"Bruin, gekarteld/gevlekt, nog geen grijze mantel"},
+ {id:"M",label:"Tussenvorm",hint:"Grijze mantel- en schouderveren gemengd met bruine jeugdveren, of adult-achtig met duidelijke bruine/zwarte resten"},
+ {id:"A",label:"Adult-achtig",hint:"(Vrijwel) volwassen kleed"}
+]};
+
+/* ---------- Vragenpool (volgorde wordt adaptief bepaald) ---------- */
+const POOL=[
+ {id:"mantle",short:"Mantel",bonus:1.3,title:"Welke kleur heeft de mantel (rug en vleugel boven)?",help:"Kijk naar de effen grijze of zwarte (nieuwe) veren. Sommige soorten (o.a. Pontische en Baltische Mantelmeeuw) hebben die al in het 1e winterkleed, Zilvermeeuw nog lang niet.",
+  when:c=>c.look?(c.look==="A"||c.look==="M"):(c.L!==null&&c.L>=4),
+  options:[
+  {id:"black",label:"Zwart / zwartachtig",hint:"Kodak ±13 of donkerder",s:T([0,0,0,0,.5,0,0,0,1])},
+  {id:"dark",label:"Donkergrijs / leisteengrijs",hint:"Kodak ±8–12",s:T([0,0,0,0,1,0,0,.05,.2])},
+  {id:"mid",label:"Middengrijs",hint:"Kodak ±5–7",s:T([.8,.4,.5,1,.05,.8,.5,1,0])},
+  {id:"light",label:"Lichtgrijs / zilvergrijs",hint:"Kodak ±3–6",s:T([.6,1,1,.5,0,.8,1,.4,0])}]},
+
+ {id:"hood",short:"Kop (zomer)",title:"Hoe ziet de kop eruit?",help:"Zomerkleed: donkere kap of niet.",
+  when:c=>c.season!=="W"&&c.look!=="J"&&c.mass(SMALL)>.15,
+  options:[
+  {id:"blackNo",label:"Zwarte kap, geen wit rond het oog",hint:"Klein, fijn snaveltje",s:T([1,0,.05,0,0,0,0,0,0])},
+  {id:"blackRing",label:"Zwarte kap met witte oogleden",hint:"Dikke rode snavel",s:T([.05,.05,1,0,0,0,0,0,0])},
+  {id:"brown",label:"Chocoladebruine kap met wit oogboogje",hint:"Slanke rode snavel",s:T([0,1,.05,0,0,0,0,0,0])},
+  {id:"none",label:"Geen donkere kap",hint:"Witte kop, evt. gestreept of gevlekt",s:T([.1,.15,.1,1,1,1,1,1,1]),sM:T([.4,.4,.5,1,1,1,1,1,1])}]},
+
+ {id:"wingS",short:"Vleugel (klein)",title:"Wat zie je aan de vleugel (vliegend)?",help:"Voor de kleinere soorten.",
+  when:c=>c.mass(SMALL.concat(["ST"]))>.25,
+  options:[
+  {id:"w1",label:"Witte voorrand handvleugel",hint:"Donkere achterrand/punt, verder grijs",s:T([.1,1,.1,.1,.03,.03,.03,.03,.03])},
+  {id:"w2",label:"Vleugel (bijna) geheel licht/wit",hint:"Geen of nauwelijks zwart in de handpennen",s:T([.1,.1,1,.05,0,0,0,0,0]),sJ:T([.1,.1,.4,.05,0,0,0,0,0]),sM:T([.1,.1,.6,.05,0,0,0,0,0])},
+  {id:"w3",label:"Ondervleugel zeer donker",hint:"Grijszwart met smal wit randje; bovenvleugel zonder zwart",s:T([1,.03,.03,.03,.03,.03,.03,.03,.03])},
+  {id:"w4",label:"Donkere M/W-tekening",hint:"Donkere diagonaal over armvleugel + donkere buitenste handvleugel (jonge vogel)",s:T([1,.6,.5,.4,.1,.03,.03,.03,.03])},
+  {id:"w5",label:"Grijs met zwarte punt en witte spiegels/toppen",hint:"Zoals Stormmeeuw",s:T([.03,.1,.05,1,.5,.5,.5,.5,.5])}]},
+
+ {id:"billS",short:"Snavel (klein)",title:"Hoe is de snavel?",help:"Voor de kleinere soorten.",
+  when:c=>c.mass(SMALL.concat(["ST"]))>.25,
+  options:[
+  {id:"tiny",label:"Heel klein en fijn, zwartachtig",hint:"",s:T([1,.1,.05,.1,0,0,0,0,0])},
+  {id:"slim",label:"Slank, rood tot oranjerood met donkere punt",hint:"",s:T([.05,1,.3,.03,0,0,0,0,0])},
+  {id:"heavy",label:"Stevig en dik, (donker)rood met donkere band of punt",hint:"",s:T([.05,.2,1,.1,0,0,0,0,0])},
+  {id:"gy",label:"Klein, groengeel zonder rood of zwart",hint:"",s:T([0,.03,.03,1,0,0,0,0,0])},
+  {id:"pink",label:"Roze of oranjeachtig met donkere punt",hint:"Jonge vogel",s:T([.3,.8,.5,.8,0,0,0,0,0])}]},
+
+ {id:"legs",short:"Poten",title:"Welke kleur hebben de poten?",help:"",when:c=>true,options:[
+  {id:"red",label:"Rood tot oranjerood",hint:"",s:T([1,1,.8,.05,.03,.03,.03,.03,.03])},
+  {id:"dark",label:"Donker (zwartachtig of donkerrood)",hint:"",s:T([.1,.1,1,0,0,0,0,0,0])},
+  {id:"yellow",label:"Geel of geelgroen",hint:"Bij Zilvermeeuw alleen geelpotige Baltische argentatus",s:T([0,0,0,1,1,.5,.4,1,0]),sJ:T([0,0,0,.3,.1,.1,.05,.2,0]),sM:T([0,0,0,.8,.6,.4,.25,.7,0])},
+  {id:"pink",label:"Roze / vleeskleurig",hint:"",s:T([0,.1,.1,.2,.05,.5,1,.1,1]),sJ:T([.2,.3,.1,.8,.9,1,1,.9,1]),sM:T([.1,.2,.1,.6,.6,.9,1,.7,1])},
+  {id:"grey",label:"Grijsgroen / onbestemd grijsachtig",hint:"",s:T([0,0,.1,.8,.1,.6,.1,0,0])}]},
+
+ {id:"struct",short:"Bouw",title:"Wat voor bouw heeft de vogel?",help:"Voor de grote meeuwen.",when:c=>c.mass(LARGE)>.3,options:[
+  {id:"slender",label:"Slank en elegant",hint:"Lange vleugels, poten en hals; afgevlakt/schuin voorhoofd",s:T([0,0,0,.3,.8,1,.3,.3,0])},
+  {id:"angular",label:"Hoekige kop, fors snavel",hint:"Fors gebouwd, langgerekt achterlijf",s:T([0,0,0,0,.2,.3,.5,1,.7])},
+  {id:"bulky",label:"Zeer zwaar en massief",hint:"‘Vol’ voorhoofd, brede borst, zeer dikke snavel",s:T([0,0,0,0,0,.05,.4,.3,1])},
+  {id:"mid",label:"Stevig en rond",hint:"Gemiddelde bouw, ronde kop",s:T([0,0,0,.4,.5,.2,1,.4,.3])}]},
+
+ {id:"proj",short:"Vleugelprojectie",title:"Hoever steken de vleugels voorbij de staart (zittende vogel)?",help:"",when:c=>c.mass(LARGE.concat(["ST"]))>.3,options:[
+  {id:"long",label:"Lang",hint:"Vleugelpunten steken ver voorbij de staart",s:T([0,0,0,.6,1,1,.3,.8,.1])},
+  {id:"mid",label:"Gemiddeld",hint:"",s:T([0,0,0,.5,.3,.3,.8,.7,.4])},
+  {id:"short",label:"Kort",hint:"Ongeveer de helft van de handpenprojectie (Zilvermeeuw)",s:T([0,0,0,.2,.05,.1,1,.3,1])}]},
+
+ {id:"under",short:"Ondervleugel",title:"Hoe ziet de ondervleugel eruit?",help:"Jonge of tussenvorm, grote meeuwen.",when:c=>c.look!=="A"&&c.mass(LARGE)>.3,options:[
+  {id:"dark",label:"Zeer donker, vrijwel uniform bruin",hint:"",s:T([0,0,0,.1,1,.05,.3,.7,.3])},
+  {id:"fine",label:"Gelijkmatig fijn bruin getekend",hint:"Weinig contrast",s:T([.1,.1,.1,.3,.3,.2,1,.6,1])},
+  {id:"pale",label:"Opvallend licht",hint:"Lichte dekveren, donkere armpennen",s:T([.1,.2,.5,.8,.1,1,.1,.2,.2])}]},
+
+ {id:"headJ",short:"Kop (jong)",title:"Hoe ziet de kop eruit?",help:"Jonge of tussenvorm, grote meeuwen.",when:c=>c.look!=="A"&&c.mass(LARGE)>.3,options:[
+  {id:"mask",label:"Lichte kop met donker oogmasker",hint:"",s:T([.2,.2,.2,.5,.3,.6,.3,1,.3])},
+  {id:"white",label:"Vrijwel witte kop",hint:"Afgezet tegen donkere/bruine nek en schouders",s:T([.2,.5,.3,.4,.1,1,.3,.3,.7])},
+  {id:"dusky",label:"Overwegend donker, bruin gevlekt of gestreept",hint:"",s:T([.1,.1,.1,.6,1,.05,1,.2,.4])}]},
+
+ {id:"tert",short:"Tertials/dekveren",title:"Hoe zijn tertials en grote dekveren getekend?",help:"Jonge of tussenvorm, grote meeuwen.",when:c=>c.look!=="A"&&c.mass(LARGE.concat(["ST"]))>.3,options:[
+  {id:"check",label:"Dicht geruit",hint:"Brede witte karteling tot in de rand, grote dekveren gelijkmatig gebandeerd (schaakbord)",s:T([.1,.1,.1,.3,.3,.1,1,.3,1]),ag:[1,.7,.15,.03,.03,.03,.03]},
+  {id:"plain",label:"Tertials donker, smalle lichte top",hint:"Weinig karteling",s:T([.1,.1,.1,.2,1,.4,.3,1,.2]),ag:[.5,.5,.5,.2,.05,.03,.03]},
+  {id:"tip",label:"Breed wit puntje",hint:"Grote dekveren met witte top op donkere basis (Stormmeeuw-achtig)",s:T([.1,.1,.1,1,.3,1,.2,.2,.3]),ag:[.7,.6,.4,.1,.03,.03,.03]}]},
+
+ {id:"parts",short:"Onderdelen",title:"Hoe zijn borst en buik getekend?",help:"Jonge of tussenvorm.",when:c=>c.look!=="A",options:[
+  {id:"diffuse",label:"Dicht en diffuus bruin gevlekt",hint:"Over borst en buik",s:T([.03,.03,.03,.7,.8,.05,1,.4,.4])},
+  {id:"midclear",label:"Flanken gestreept/gevlekt, buikmidden minder",hint:"Of ongetekend",s:T([.1,.1,.1,.3,.5,.6,.3,.8,1])},
+  {id:"whitish",label:"Vooral wit/licht, centraal ongetekend",hint:"",s:T([1,1,1,.4,.03,1,.1,.3,.4])}]},
+
+ {id:"contrast",short:"Contrast",title:"Hoe is het contrast tussen boven- en onderdelen?",help:"Juveniel kleed, grote meeuwen. Zilvermeeuw valt op door een uniform kleed zonder veel contrast.",
+  when:c=>c.look==="J"&&c.mass(LARGE)>.3,options:[
+  {id:"low",label:"Weinig contrast, uniform",hint:"Lichtbruine centra in schouder- en dekveren, onderdelen gelijkmatig diffuus bruin getekend",s:T([.1,.1,.1,.3,.3,.15,1,.3,.2])},
+  {id:"high",label:"Duidelijk contrast",hint:"Donkere bovendelen tegenover lichtere of minder getekende onderdelen",s:T([.1,.1,.1,.3,1,1,.3,1,1])}]},
+
+ {id:"shoulder",short:"Schouderveren",title:"Wat zie je aan mantel- en schouderveren?",help:"Alleen 1e kalenderjaar: juveniel of 1e winter.",
+  when:c=>c.L===1&&c.look!=="A"&&c.mass(LARGE)>.3,options:[
+  {id:"juv",label:"Nog juveniel",hint:"Groot donker centrum, ‘hulstblad’-patroon met lichte rand",s:T([.3,.3,.3,.6,1,.7,1,.5,1]),ag:[1,.4,.05,.03,.03,.03,.03]},
+  {id:"new",label:"Deels of geheel vernieuwd",hint:"Nieuwe veren met smal ankerpatroon op grijsbruine ondergrond",s:T([.3,.3,.3,.6,.7,1,.8,1,.15]),ag:[.6,.9,.6,.15,.03,.03,.03]}]},
+
+ {id:"tail",short:"Staart",title:"Hoe is het staartpatroon?",help:"Jonge of tussenvorm.",when:c=>c.look!=="A",options:[
+  {id:"sharp",label:"Brede zwarte eindband, rest zuiver wit",hint:"Staartbasis en bovenstaartdekveren ongetekend",s:T([.8,1,.8,1,.4,1,.15,.9,.15])},
+  {id:"even",label:"Brede band, bovenstaartdekveren regelmatig donker getekend",hint:"",s:T([.2,.1,.1,.5,1,.3,.4,.3,.3])},
+  {id:"broken",label:"Band onregelmatig of verbrokkeld",hint:"Staartbasis en bovenstaartdekveren duidelijk gevlekt/gebandeerd",s:T([.1,.1,.1,.2,.3,.1,1,.1,1])}]},
+
+ {id:"headW",short:"Kop (winter)",title:"Hoe is de kop in winter getekend?",help:"Volwassen of bijna volwassen vogel, grote meeuwen.",
+  when:c=>c.season!=="S"&&c.look!=="J"&&c.mass(LARGE)>.3,options:[
+  {id:"streak",label:"Veel streping op kop en hals",hint:"",s:T([.3,.3,.3,.8,1,.1,1,.5,.4])},
+  {id:"clean",label:"Kop (vrijwel) zuiver wit",hint:"",s:T([.3,.3,.3,.5,.3,1,.15,.8,.8])}]},
+
+ {id:"iris",short:"Iris",title:"Welke kleur heeft de iris?",help:"Volwassen of bijna volwassen vogel.",when:c=>c.look!=="J"&&c.mass(LARGE.concat(["ST"]))>.3,options:[
+  {id:"dark",label:"Donker (bruin/zwart)",hint:"",s:T([.5,.5,.5,1,.3,1,.1,.25,.9])},
+  {id:"light",label:"Licht (geel/strogeel)",hint:"",s:T([.5,.5,.5,.15,1,.2,1,1,.15])}]},
+
+ {id:"p5",short:"Zwart op p5",title:"Hoe is het zwart op p5 (5e handpen van buiten)?",help:"Alleen als je de handpennen kunt zien, anders ‘Niet te zien’.",
+  when:c=>c.look!=="J"&&c.mass(LARGE.concat(["ST"]))>.3,options:[
+  {id:"none",label:"Geen zwart op p5",hint:"Alleen grijs of een klein vlekje",s:T([.3,.3,.3,.2,.03,.15,1,.03,.1])},
+  {id:"broken",label:"Gebroken / onvolledige zwarte band",hint:"",s:T([.3,.3,.3,1,.3,.5,.8,.15,.9])},
+  {id:"full",label:"Volledige zwarte band over p5",hint:"Komt bij noordelijke Zilvermeeuw argentatus ook voor",s:T([.3,.3,.3,.4,1,1,.5,1,.3])}]},
+
+ {id:"p10",short:"Mirror p10",title:"Hoe ziet de top van p10 eruit?",help:"Alleen als je de vleugelpunt kunt zien, anders ‘Niet te zien’.",
+  when:c=>c.look!=="J"&&c.mass(LARGE.concat(["ST"]))>.3,options:[
+  {id:"merged",label:"Spiegel en witte top vloeien samen",hint:"Grote doorlopende witte top",s:T([.3,.3,.3,.8,.1,1,.8,.2,1])},
+  {id:"sep",label:"Mirror gescheiden van witte top door zwart bandje",hint:"Ook bij Zilvermeeuw argenteus mogelijk",s:T([.3,.3,.3,.4,.8,.3,.85,1,.1])},
+  {id:"nomirror",label:"Geen of zeer kleine mirror",hint:"Alleen witte top",s:T([.3,.3,.3,.1,1,.05,.2,.1,.05])}]}
+ , {id:"hand",short:"Hand-/armpennen",ageQ:true,title:"Hoe zien de hand- en armpennen eruit?",help:"Kijk naar vorm en kleur van de vleugel (vliegend of rustend). Dit bepaalt vooral de leeftijd.",
+  when:c=>c.mass(LARGE)>.3,options:[
+  {id:"juv",label:"Bruin, puntig en uniform",hint:"Juveniele veren (1e generatie)",s:T([1,1,1,1,1,1,1,1,1]),ag:[1,.8,.03,.03,.03,.03,.03]},
+  {id:"g2",label:"Donker, afgerond met kleine witte rand",hint:"2e generatie handpennen; binnenste nog juveniel; evt. 1 kleine mirror op p10",s:T([1,1,1,1,1,1,1,1,1]),ag:[.03,.25,1,.35,.03,.03,.03]},
+  {id:"mix",label:"Binnenste adult-grijs, buitenste nog donker of onvolwassen",hint:"Gemengd oud/nieuw; armpennen met grijs centrum en witte top",s:T([1,1,1,1,1,1,1,1,1]),ag:[.03,.03,.2,1,.7,.2,.03]},
+  {id:"adult",label:"Volledig adult",hint:"Grijze armpennen, handvleugel met witte toppen, mirror(s) en tongen",s:T([1,1,1,1,1,1,1,1,1]),ag:[.03,.03,.03,.03,.25,.7,1]}]},
+
+ {id:"bill",short:"Snavel (leeftijd)",ageQ:true,title:"Hoe is de snavel gekleurd?",help:"Grote meeuwen: de snavelkleur verandert met de leeftijd.",
+  when:c=>c.mass(LARGE)>.3,options:[
+  {id:"dark",label:"Geheel donker/zwartachtig",hint:"",s:T([1,1,1,1,1,1,1,1,1]),ag:[1,.8,.15,.03,.03,.03,.03]},
+  {id:"pale",label:"Lichte basis met donkere punt",hint:"Hoornkleurig tot roze basis",s:T([1,1,1,1,1,1,1,1,1]),ag:[.05,.4,1,.6,.1,.03,.03]},
+  {id:"band",label:"Overwegend geel/oranje met donkere band of vlek",hint:"Nog onvolwassen resten",s:T([1,1,1,1,1,1,1,1,1]),ag:[.03,.03,.2,.6,1,.5,.1]},
+  {id:"adult",label:"Volledig adult",hint:"Geel met rode gonysvlek, geen donkere tekening",s:T([1,1,1,1,1,1,1,1,1]),ag:[.03,.03,.03,.1,.3,.6,1]}]}
+];
+
+const SCORED=[SIZE].concat(POOL);
+const QMAP={};[SIZE,MONTH,AGE,LOOK].concat(POOL).forEach(q=>QMAP[q.id]=q);
+const FIXED=["size","month","age","look"];
+
+/* =====================================================================
+   ENGINE
+   ===================================================================== */
+function seasonOf(m){if(m>=4&&m<=8)return "S";if(m===3||m===9)return "T";return "W";}
+function entropy(a){let h=0;a.forEach(p=>{if(p>0)h-=p*Math.log2(p);});return h;}
+
+function ctx(st){
+  const a=st.answers;
+  const month=(typeof a.month==="string"&&a.month[0]==="m")?Number(a.month.slice(1)):null;
+  const L=(typeof a.age==="string"&&a.age[0]==="L")?Number(a.age.slice(1)):null;
+  const look=["J","M","A"].includes(a.look)?a.look:null;
+  return {L,look,month,season:month?seasonOf(month):null,mass:()=>0};
+}
+function lookProbs(sp,L){
+  const aL=SPECIES[sp].adultL;
+  if(L>=aL)return {J:0,M:0,A:1};
+  const f=(L-1)/(aL-1);let J=0,M=0,A=0;
+  if(f<=0)J=1;
+  else if(f<.4){J=1-f/.4;M=f/.4;}
+  else if(f<.6)M=1;
+  else{M=1-(f-.6)/.4;A=(f-.6)/.4;}
+  return {J,M,A};
+}
+function lookLik(sp,L,look){
+  let t=0,w=0;
+  [[L-1,.15],[L,.7],[L+1,.15]].forEach(([l,x])=>{if(l<1||l>7)return;t+=x*lookProbs(sp,l)[look];w+=x;});
+  return t/w;
+}
+function ageLookFactor(sp,c){
+  if(!c.look)return 1;
+  let v;
+  if(c.L)v=lookLik(sp,c.L,c.look);
+  else{v=0;for(let l=1;l<=7;l++)v+=lookProbs(sp,l)[c.look]/7;v=Math.sqrt(v);}
+  return Math.max(v,.08);
+}
+function rawScore(o,sp,look){
+  const t=(look&&o["s"+look])||o.s||o.sA||o.sM||o.sJ;
+  return t[sp];
+}
+function optScore(o,sp,look){return Math.max(rawScore(o,sp,look),FLOOR);}
+
+function posterior(st){
+  const c=ctx(st),post={};let tot=0;
+  IDS.forEach(sp=>{
+    let p=st.usePrior?Math.sqrt(SPECIES[sp].prior):1;
+    p*=ageLookFactor(sp,c);
+    SCORED.forEach(q=>{
+      const a=st.answers[q.id];if(!a||a==="_")return;
+      const o=q.options.find(x=>x.id===a);if(!o)return;
+      p*=optScore(o,sp,c.look);
+    });
+    post[sp]=p;tot+=p;
+  });
+  IDS.forEach(sp=>post[sp]/=tot);
+  return post;
+}
+function gain(q,post,c){
+  const V=q.options.map(o=>{const v={};IDS.forEach(sp=>v[sp]=optScore(o,sp,c.look));return v;});
+  const sums={};IDS.forEach(sp=>sums[sp]=V.reduce((a,v)=>a+v[sp],0));
+  const H0=entropy(IDS.map(sp=>post[sp]));
+  let Hx=0;
+  V.forEach(v=>{
+    let po=0;IDS.forEach(sp=>po+=post[sp]*v[sp]/sums[sp]);
+    if(po<=0)return;
+    const pp=IDS.map(sp=>post[sp]*v[sp]);const t=pp.reduce((a,b)=>a+b,0);
+    Hx+=po*entropy(pp.map(x=>x/t));
+  });
+  return H0-Hx;
+}
+const AGELAB=[null,"juveniel / 1e winter (1e kj)","1e zomer (2e kj)","2e winter (2e kj)","2e zomer (3e kj)","3e winter (4e kj)","3e zomer / subadult (4e–5e kj)"];
+function ageLabel(L,month){
+  if(L===1&&month){
+    if(month>=6&&month<=9)return "juveniel (1e kj)";
+    if(month>=11||month<=3)return "1e winter (1e kj)";
+  }
+  return AGELAB[L];
+}
+/* leeftijdsverdeling (klassen L1..L7) voor soort sp, op basis van maand, onvolwassenheid, gekozen leeftijd en leeftijdsvragen */
+function ageWeights(sp,st){
+  const c=ctx(st),w=[];
+  for(let L=1;L<=7;L++){
+    let x=1;
+    if(c.L)x*=(L===c.L)?1:(Math.abs(L-c.L)===1?.25:.03);
+    if(c.month){const m=AGE.options[L-1].m;if(!m.includes(c.month))x*=.05;}
+    if(c.look)x*=Math.max(lookProbs(sp,L)[c.look],.05);
+    SCORED.forEach(q=>{
+      const a=st.answers[q.id];if(!a||a==="_")return;
+      const o=q.options.find(y=>y.id===a);
+      if(o&&o.ag)x*=Math.max(o.ag[L-1],.03);
+    });
+    w.push(x);
+  }
+  const t=w.reduce((a,b)=>a+b,0);
+  return w.map(x=>x/t);
+}
+/* samengevoegd: klassen vanaf adultL tellen als 'adult' */
+function ageEstimate(sp,st){
+  const w=ageWeights(sp,st),aL=SPECIES[sp].adultL,c=ctx(st),out=[];
+  for(let L=1;L<aL;L++)out.push({L,label:ageLabel(L,c.month),p:w[L-1]});
+  let ad=0;for(let L=aL;L<=7;L++)ad=Math.max(ad,w[L-1]);
+  out.push({L:aL,label:"adult",p:ad});
+  const t=out.reduce((a,b)=>a+b.p,0);
+  out.forEach(o=>o.p/=t);
+  return out.sort((a,b)=>b.p-a.p);
+}
+function ageGain(q,sp,st){
+  const w=ageWeights(sp,st);
+  const V=q.options.map(o=>o.ag.map(v=>Math.max(v,.03)));
+  const S=w.map((_,i)=>V.reduce((a,v)=>a+v[i],0));
+  const H0=entropy(w);let Hx=0;
+  V.forEach(v=>{
+    let po=0;w.forEach((x,i)=>po+=x*v[i]/S[i]);
+    if(po<=0)return;
+    const pp=w.map((x,i)=>x*v[i]);const t=pp.reduce((a,b)=>a+b,0);
+    Hx+=po*entropy(pp.map(x=>x/t));
+  });
+  return H0-Hx;
+}
+function nextAgeQuestion(st,post){
+  const sorted=IDS.slice().sort((a,b)=>post[b]-post[a]);
+  const sp=sorted[0];
+  if(post[sp]<.5)return null;
+  if(ageEstimate(sp,st)[0].p>=.85)return null;
+  const c=ctx(st);c.mass=ids=>ids.reduce((a,i)=>a+post[i],0);
+  let best=null;
+  POOL.forEach(q=>{
+    if(!q.ageQ||q.id in st.answers)return;
+    if(q.when&&!q.when(c))return;
+    const g=ageGain(q,sp,st);
+    if(g>=.05&&(!best||g>best.g))best={id:q.id,g};
+  });
+  return best;
+}
+function nextQuestion(st){
+  const post=posterior(st);
+  const top=Math.max.apply(null,IDS.map(i=>post[i]));
+  for(const id of FIXED){
+    if(id in st.answers)continue;
+    if(top>.95&&("size" in st.answers)&&("month" in st.answers))return nextAgeQuestion(st,post);
+    return {id,fixed:true};
+  }
+  if(top>.95)return nextAgeQuestion(st,post);
+  const c=ctx(st);c.mass=ids=>ids.reduce((a,i)=>a+post[i],0);
+  let best=null;
+  POOL.forEach(q=>{
+    if(q.id in st.answers)return;
+    if(q.ageQ)return;
+    if(q.when&&!q.when(c))return;
+    const g=gain(q,post,c)*(q.bonus||1);
+    if(g>=.03&&(!best||g>best.g))best={id:q.id,g};
+  });
+  return best||nextAgeQuestion(st,post);
+}
+function explain(sp,st){
+  const out=[],c=ctx(st);
+  if(c.look&&ageLookFactor(sp,c)<=.15)out.push("Leeftijd/kleed: dit kleed is bij deze leeftijd bij deze soort onwaarschijnlijk");
+  SCORED.forEach(q=>{
+    const a=st.answers[q.id];if(!a||a==="_")return;
+    const o=q.options.find(x=>x.id===a);if(!o)return;
+    if(rawScore(o,sp,c.look)<=.1)out.push(q.short+": "+o.label);
+  });
+  return out;
+}
+/*==UI==*/
+const st={answers:{},order:[],usePrior:true,showAllAges:false,editing:null,tab:"id"};
+const app=document.getElementById("app");
+
+function optLabel(qid,oid){
+  if(oid==="_")return "weet niet";
+  const o=QMAP[qid].options.find(x=>x.id===oid);return o?o.label:"";
+}
+function pct(x){const v=x*100;return v<1?"<1%":Math.round(v)+"%";}
+
+function renderQuestion(qid){
+  const q=QMAP[qid];
+  let opts=q.options;
+  if(qid==="age"&&!st.showAllAges&&st.answers.month&&st.answers.month!=="_"){
+    const m=Number(st.answers.month.slice(1));
+    opts=opts.filter(o=>o.m.includes(m)||st.answers.age===o.id);
+  }
+  const cur=st.answers[qid];
+  const grid=qid==="month";
+  let h='<div class="card"><h2>'+q.title+'</h2>'+(q.help?'<p class="help">'+q.help+'</p>':'');
+  h+='<div class="opts'+(grid?' grid':'')+'">';
+  opts.forEach(o=>{
+    h+='<button class="opt'+(cur===o.id?' sel':'')+'" data-q="'+qid+'" data-o="'+o.id+'"><b>'+o.label+'</b>'+(o.hint?'<span>'+o.hint+'</span>':'')+'</button>';
+  });
+  if(qid!=="month")h+='<button class="opt skip" data-q="'+qid+'" data-o="_">Weet ik niet / niet te zien</button>';
+  h+='</div>';
+  if(qid==="age")h+='<label class="tg"><input type="checkbox" id="allages"'+(st.showAllAges?' checked':'')+'> Toon alle leeftijdsklassen</label>';
+  h+='</div>';
+  return h;
+}
+
+function renderChips(){
+  if(!st.order.length)return "";
+  let h='<div class="chips">';
+  st.order.forEach(q=>{
+    h+='<button class="chip" data-edit="'+q+'">'+QMAP[q].short+': <small>'+optLabel(q,st.answers[q])+'</small></button>';
+  });
+  return h+'</div>';
+}
+
+function ageShort(sp){
+  const es=ageEstimate(sp,st);
+  return es[0].label+" · "+pct(es[0].p);
+}
+function renderResults(post,done){
+  const sorted=IDS.slice().sort((a,b)=>post[b]-post[a]);
+  const top=post[sorted[0]];
+  let verdict;
+  if(!st.order.length)verdict="Beantwoord de vragen; de kandidaten worden live bijgewerkt.";
+  else if(top>=.8)verdict="Sterke kandidaat: <b>"+SPECIES[sorted[0]].name+"</b>.";
+  else if(top>=.5)verdict="Waarschijnlijk <b>"+SPECIES[sorted[0]].name+"</b>, maar controleer ook de tweede kandidaat.";
+  else verdict="Nog onzeker. "+(done?"Er zijn geen onderscheidende vragen meer; vergelijk de kandidaten in Soortinfo.":"Beantwoord meer vragen.");
+  if(st.order.length&&top>=.5){
+    const e=ageEstimate(sorted[0],st)[0];
+    verdict+=" Geschatte leeftijd: <b>"+e.label+"</b> ("+pct(e.p)+").";
+  }
+  let h='<div class="card"><h2>Kandidaten</h2><div class="verdict">'+verdict+'</div>';
+  sorted.forEach((sp,i)=>{
+    const p=post[sp],low=p<.03;
+    const why=explain(sp,st);
+    h+='<details class="row'+(low?' low':'')+'"'+(i===0&&st.order.length?' open':'')+'><summary><span class="nm">'+SPECIES[sp].name+'<small>'+SPECIES[sp].latin+'</small>'+(st.order.length&&p>=.03?'<small style="font-style:normal">'+ageShort(sp)+'</small>':'')+'</span><span class="bar"><i style="width:'+Math.max(p*100,1)+'%"></i></span><span class="pc">'+pct(p)+'</span></summary><div class="body">';
+    if(why.length&&p<.5)h+='<div class="why">Past minder bij:<ul>'+why.map(w=>'<li>'+w+'</li>').join('')+'</ul></div>';
+    if(st.order.length){
+      const es=ageEstimate(sp,st).filter(x=>x.p>=.08);
+      h+='<div><b>Geschatte leeftijd</b> (op basis van je antwoorden):<ul>'+es.map(x=>'<li>'+x.label+' · '+pct(x.p)+'</li>').join('')+'</ul></div>';
+    }
+    h+='<div class="note">'+SPECIES[sp].len+'</div><ul>'+SPECIES[sp].info.map(x=>'<li>'+x+'</li>').join('')+'</ul></div></details>';
+  });
+  h+='<label class="tg"><input type="checkbox" id="prior"'+(st.usePrior?' checked':'')+'> Houd rekening met hoe algemeen de soort in Nederland is</label>';
+  h+='</div>';
+  return h;
+}
+
+function renderId(){
+  app.className="two";
+  const nq=nextQuestion(st);
+  let qid=st.editing||(nq?nq.id:null);
+  let left=renderChips();
+  if(qid)left+=renderQuestion(qid);
+  else left+='<div class="card"><h2>Klaar</h2><p class="help">Er zijn geen vragen meer die de kandidaten verder onderscheiden. Klik op een antwoord hierboven om het te wijzigen.</p></div>';
+  left+='<div class="ctl"><button id="back"'+(st.order.length?'':' disabled')+'>← Vorige</button><button id="reset">Opnieuw beginnen</button></div>';
+  app.innerHTML='<section>'+left+'</section><section>'+renderResults(posterior(st),!qid)+'</section>';
+}
+function renderSp(){
+  app.className="";
+  let h='<div class="card"><h2>Soortinfo</h2><p class="help">Eigen samenvatting van de bladzijden uit het Handboek Europese Vogels (meeuwen, o.a. Zilvermeeuw p. 493–495 en de introductie grote meeuwen), aangevuld met algemene determinatiekennis.</p>';
+  IDS.forEach(sp=>{
+    h+='<details class="row"><summary style="grid-template-columns:1fr"><span class="nm">'+SPECIES[sp].name+' <small style="display:inline">'+SPECIES[sp].latin+' · '+SPECIES[sp].len+'</small></span></summary><div class="body"><ul>'+SPECIES[sp].info.map(x=>'<li>'+x+'</li>').join('')+'</ul></div></details>';
+  });
+  app.innerHTML=h+'</div>';
+}
+function renderAgeTab(){
+  app.className="";
+  const rows=[
+   ["Juveniel","1e kj, ±jul–okt","Alle veren 1e generatie, gelijkmatig getekend per veergroep. Schouderveren met grootste donkere centrum, buitenste handpennen uniform donkerbruin en puntig, armpennen donker met lichte top, grote dekveren gekarteld of gebandeerd. Snavel en iris donker."],
+   ["1e winter","1e kj, ±nov–mrt","Post-juveniele rui meestal beperkt tot kop, hals, flank en vooral mantel- en schouderveren. Hand-/armpennen en staart nog juveniel, dekveren meestal juveniel. Onderdelen vaak lichter door bleking en rui. Iris als juveniel."],
+   ["1e zomer","2e kj, ±apr–aug","Voorjaarsrui: kop en onderdelen worden licht. Juveniele handpennen, staart en dekveren sterk gesleten/gebleekt. Bovendelen bij de meeste soorten al geruid in 1e winter: bij Zilvermeeuw weer sterk getekend, bij Pontische en Baltische Mantelmeeuw al grotendeels adult grijs/zwart. Snavel met minimaal een lichte hoornkleurige basis, iris vaak nog donker. Volledige rui start als p1 wordt geruid."],
+   ["2e winter","2e kj, najaar–winter","Soms extra ruigolf met verse 3e-generatie dekveren (beperkt tot bovenste tertials en dekveren). Buitenste handpennen donker en afgerond met minimale witte rand, soms 1 kleine mirror op p10. Binnenste handpennen nog sterk juveniel. Bovendelen variëren van adult tot gebandeerd. Snavel met lichte basis, iris lichter."],
+   ["2e zomer","3e kj, ±apr–sep","Volledige rui in de zomer. Buitenste handpennen als 2e winter, binnenste handpennen nieuw (3e gen, adult patroon), armpennen later in de zomer geruid. Mantel uniform adult, hals en onderdelen wit, snavel richting adult met donkere band, iris licht."],
+   ["3e winter","4e kj, winter","Kenmerk: adult patroon op binnenste handpennen en armpennen (grijs centrum met witte top). Bovendelen grijs, soms nog deels gebandeerde dekveren. Kop en hals sterker getekend dan adult; buitenste handpennen vaak meer zwart in de top."],
+   ["3e zomer","4e kj, voorjaar","Bijna als 3e winter, omdat er in de winter nauwelijks wordt geruid. Beperkte voorjaarsrui van kop en onderdelen, die nu vrijwel adult ogen."],
+   ["Subadult","5e kj, ±nov–mrt","Na complete zomerrui bijna adult, met minimale onvolwassen kenmerken: snavelband, donkere tekening op duimvleugel en buitenste handdekveren."],
+   ["Adult","vanaf 5e kj","Winterkleed: variabele donkere tekening op kop en hals vanaf het najaar, in het voorjaar weer verdwenen."]];
+  let h='<div class="card"><h2>Leeftijd &amp; rui</h2><p class="help">Eigen samenvatting van de pagina’s ‘Leeftijdsbepaling en rui’ en ‘Leeftijdsklassen grote meeuwen’. kj = kalenderjaar (1e kj = geboortejaar). Voorbeeld: Zilvermeeuw; bij andere soorten verschuift de timing.</p><table><tr><th>Klasse</th><th>Periode</th><th>Kenmerken</th></tr>';
+  rows.forEach(r=>{h+='<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';});
+  h+='</table>';
+  h+='<h3>Rui-timing verschilt per soort</h3><ul>'+
+   '<li>Zuidelijke soorten (Geelpoot, Pontische) ruien vroeg: Geelpoot al vanaf augustus van juveniel naar 1e winter, uitgebreid in december. Noordelijke soorten (o.a. Grote Mantelmeeuw) blijven langer juveniel.</li>'+
+   '<li>Kleine Mantelmeeuw (intermedius, fuscus) ruit uitgebreid op het overwinteringsgebied en start de volledige rui pas midden zomer.</li>'+
+   '<li>Westelijke argenteus ruit eerder dan noordelijke argentatus (handpenrui klaar in november, argentatus tot december).</li>'+
+   '<li>Grote meeuwen zijn meestal 4 jaar of ouder voor ze adult zijn, middelgrote 3, kleine 2.</li></ul>';
+  h+='<h3>Begrippen</h3><ul>'+
+   '<li><b>Topografie:</b> mantel, schouderveren, tertials, kleine/middelste/grote dekveren, armpennen, handpennen (p1–p10, p10 is de buitenste), gonyshoek, tibia en tarsus.</li>'+
+   '<li><b>Handvleugel:</b> zwarte band, mirror(s), witte top, grijze tong, witte tongtop (‘maan’), bajonet. Een rij ‘manen’ aansluitend op de mirrors heet een ‘parelsnoer’.</li>'+
+   '<li><b>Kodak-grijsschaal:</b> 0 (volledig wit) tot 20 (volledig zwart). Lichtval en camera beïnvloeden de grijstint, dus vergelijk met andere meeuwen onder dezelfde hoek.</li>'+
+   '<li><b>Veergeneraties:</b> veren in dezelfde cyclus horen bij dezelfde generatie. Juveniele veren zijn 1e generatie en slijten sneller (sleet) dan latere generaties.</li>'+
+   '<li><b>Hybriden:</b> komen voor tussen grote meeuwen (o.a. Zilver × Grote Burgemeester op IJsland, ook Zilver/Pontische en Geelpoot/Kleine Mantel) en passen niet altijd in dit schema.</li></ul></div>';
+  app.innerHTML=h;
+}
+function renderAbout(){
+  app.className="";
+  app.innerHTML='<div class="card"><h2>Over deze app</h2>'+
+  '<p>Werkt volledig offline: één bestand, geen internet nodig. Open het in een browser (op iPhone/iPad via Bestanden of Safari).</p>'+
+  '<p><b>Hoe het werkt.</b> Vaste volgorde: grootte → maand → leeftijdsklasse → hoe onvolwassen de vogel oogt. Daarna kiest de app steeds de vraag die de kandidaten het best onderscheidt. De mantelkleur wordt alleen gevraagd bij een tussenvorm of een adult-achtige vogel. Vragen die niet bij het kleed passen worden overgeslagen. Bij juveniele grote meeuwen let de app ook op contrast en schouderveren.</p>'+
+  '<p><b>Leeftijd.</b> Bij elke kandidaat staat een geschatte leeftijd, berekend uit maand, onvolwassenheid, je gekozen leeftijdsklasse en antwoorden zoals schouderveren, tertials, hand-/armpennen en snavelkleur. Is de uitkomst nog onzeker, dan stelt de app extra leeftijdsvragen (alleen bij grote meeuwen). Bij een soort die eerder adult is, tellen latere klassen als ‘adult’. Bij kleine meeuwen is de schatting grover.</p><p><b>Geen harde uitsluiting.</b> Een antwoord dat niet past verlaagt de score van een soort sterk, maar sluit hem niet volledig uit. Zo kost een foutieve waarneming niet meteen de juiste soort. Open een kandidaat om te zien bij welke antwoorden die minder past.</p>'+
+  '<p><b>Dekking.</b> Alleen negen soorten: Dwergmeeuw, Kokmeeuw, Zwartkopmeeuw, Stormmeeuw, Kleine Mantelmeeuw, Pontische Meeuw, Zilvermeeuw, Geelpootmeeuw en Grote Mantelmeeuw. Andere soorten (o.a. Drieteen-, Ringsnavel-, Burgemeester- en Poolmeeuw) ontbreken en worden dus verkeerd ingedeeld. Hybriden worden niet herkend.</p>'+
+  '<p class="note">De scores zijn een eerste inschatting uit de boekfoto’s plus algemene kennis (o.a. iris, pootkleur, grootte, frequentie). Ze zijn bedoeld om in het veld te testen en bij te stellen. Zie het blok DATA bovenin het script (volgorde per tabel: DW, KO, ZW, ST, KM, PO, ZI, GP, GM).</p></div>';
+}
+function render(){if(st.tab==="id")renderId();else if(st.tab==="sp")renderSp();else if(st.tab==="age")renderAgeTab();else renderAbout();
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===st.tab));}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,input");if(!t)return;
+  if(t.dataset.tab){st.tab=t.dataset.tab;render();return;}
+  if(t.dataset.o!==undefined){
+    const q=t.dataset.q;st.answers[q]=t.dataset.o;
+    if(!st.order.includes(q))st.order.push(q);
+    st.editing=null;render();return;
+  }
+  if(t.dataset.edit){st.editing=t.dataset.edit;render();return;}
+  if(t.id==="back"){const q=st.order.pop();if(q)delete st.answers[q];st.editing=null;render();return;}
+  if(t.id==="reset"){st.answers={};st.order=[];st.editing=null;st.showAllAges=false;render();return;}
+  if(t.id==="allages"){st.showAllAges=t.checked;render();return;}
+  if(t.id==="prior"){st.usePrior=t.checked;render();return;}
+});
+render();
+</script>
+</body>
+</html>
